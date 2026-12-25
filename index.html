@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SiteSignal — SEO & AI Search Audit</title>
+<meta name="description" content="SiteSignal audits your site for SEO and AI search visibility, gives a clear score, prioritized fixes and exportable reports.">
+<style>
+body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;color:#0f172a;background:#f8fafc;line-height:1.6}
+header,section,footer{max-width:960px;margin:auto;padding:32px 20px}
+h1{font-size:48px;line-height:1.05;margin:8px 0}h2{font-size:30px}.badge{display:inline-block;background:#dcfce7;padding:4px 12px;border-radius:99px;font-weight:700}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:16px;padding:24px;margin:16px 0;box-shadow:0 4px 20px rgba(0,0,0,.05)}
+input{width:min(640px,90%);padding:14px;border:1px solid #94a3b8;border-radius:10px;font-size:16px}
+button,a.btn{background:#16a34a;color:#fff;border:0;padding:14px 22px;border-radius:10px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block;margin:8px 4px}
+button.secondary{background:#0f172a}.price{font-size:44px;font-weight:800}.was{text-decoration:line-through;color:#64748b}
+#score{font-size:56px;font-weight:900;color:#16a34a}li{margin:6px 0}small{color:#64748b}
+</style>
+</head>
+<body>
+<header>
+<span class="badge">SiteSignal</span>
+<h1>SEO &amp; AI Search Audit</h1>
+<p>Find out how search engines and AI assistants see your website. Get an audit score, clear prioritized fixes, and an exportable report in minutes — no installation needed.</p>
+<a class="btn" href="#audit">Run a free audit</a> <a class="btn" href="#pricing">Get lifetime access</a>
+</header>
+<section id="audit" class="card">
+<h2>Run your audit</h2>
+<p>Enter a public website URL. SiteSignal fetches the page content (via r.jina.ai reader) and checks title, headings, content depth, links, images and AI-readability signals.</p>
+<input id="url" type="url" placeholder="https://example.com" value="https://example.com">
+<button id="run">Audit site</button>
+<div id="out" aria-live="polite"></div>
+<button id="export" class="secondary" hidden>Export report (.txt)</button>
+</section>
+<section class="card"><h2>What you get</h2><ul>
+<li><strong>Audit score</strong> out of 100 for SEO &amp; AI search readiness</li>
+<li><strong>Prioritized fixes</strong> you can act on immediately</li>
+<li><strong>Export</strong> your report to share with your team or client</li>
+<li>Checks for title, headings, content, links, images and structure</li>
+<li>Works in your browser — nothing to install</li></ul></section>
+<section id="pricing" class="card">
+<h2>Pricing</h2>
+<p><span class="price">$39</span> lifetime <span class="was">regular $79</span></p>
+<p>One payment. Lifetime access to SiteSignal audits, fixes and exports. No subscription.</p>
+</section>
+<section id="redeem" class="card">
+<h2>Redeem your code</h2>
+<p>Bought SiteSignal on AppSumo or received a code? Enter it here and email it to support to activate lifetime access on your account.</p>
+<input id="code" placeholder="Your redemption code">
+<button id="redeemBtn">Redeem</button>
+<p id="redeemOut"></p>
+</section>
+<footer>
+<p>Support: <a href="mailto:wade828g@gmail.com">wade828g@gmail.com</a></p>
+<p><small>SiteSignal — SEO &amp; AI Search Audit. Audit results are guidance based on publicly fetched page content and do not guarantee rankings.</small></p>
+</footer>
+<script>
+let lastReport='';
+const $=id=>document.getElementById(id);
+$('run').onclick=async()=>{
+ let u=$('url').value.trim(); if(!u)return alert('Enter a URL');
+ if(!/^https?:\/\//i.test(u))u='https://'+u;
+ $('out').innerHTML='<p>Fetching and auditing '+u+' ...</p>'; $('export').hidden=true;
+ try{
+  const r=await fetch('https://r.jina.ai/'+u); if(!r.ok)throw new Error('Fetch failed: '+r.status);
+  const t=await r.text();
+  const words=t.split(/\s+/).filter(Boolean).length;
+  const h1=(t.match(/^# /gm)||[]).length, h2=(t.match(/^## /gm)||[]).length;
+  const links=(t.match(/\]\(https?:/g)||[]).length, imgs=(t.match(/!\[/g)||[]).length;
+  const title=(t.match(/Title:\s*(.+)/)||[])[1]||'';
+  let score=0; const fixes=[];
+  if(title&&title.length>=15&&title.length<=65)score+=20; else fixes.push('Write a clear 15-65 character page title with your main keyword.');
+  if(h1===1)score+=20; else fixes.push('Use exactly one H1 heading that states the page topic.');
+  if(h2>=2)score+=15; else fixes.push('Add descriptive H2 subheadings so AI and search can scan sections.');
+  if(words>=500)score+=20; else fixes.push('Add helpful content (aim for 500+ words) answering real customer questions.');
+  if(links>=3)score+=15; else fixes.push('Add internal/external links to relevant authoritative pages.');
+  if(imgs>=1)score+=10; else fixes.push('Add relevant images with descriptive alt text.');
+  if(!fixes.length)fixes.push('Great basics. Keep content fresh, add FAQ/schema and earn quality backlinks.');
+  lastReport='SiteSignal Audit\nURL: '+u+'\nScore: '+score+'/100\nTitle: '+title+'\nWords: '+words+' H1:'+h1+' H2:'+h2+' Links:'+links+' Images:'+imgs+'\nFixes:\n- '+fixes.join('\n- ');
+  $('out').innerHTML='<div id="score">'+score+'/100</div><p><strong>Title:</strong> '+(title||'(not found)')+'<br>Words: '+words+' | H1: '+h1+' | H2: '+h2+' | Links: '+links+' | Images: '+imgs+'</p><h3>Prioritized fixes</h3><ul>'+fixes.map(f=>'<li>'+f+'</li>').join('')+'</ul>';
+  $('export').hidden=false;
+ }catch(e){$('out').innerHTML='<p>Could not fetch that URL ('+e.message+'). Check it is public and try again, or contact wade828g@gmail.com.</p>';}
+};
+$('export').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lastReport],{type:'text/plain'}));a.download='sitesignal-audit.txt';a.click();};
+$('redeemBtn').onclick=()=>{const c=$('code').value.trim();if(!c)return alert('Enter your code');$('redeemOut').innerHTML='Thanks! Email code <strong>'+c.replace(/</g,'')+'</strong> to <a href="mailto:wade828g@gmail.com?subject=SiteSignal%20redeem%20'+encodeURIComponent(c)+'">wade828g@gmail.com</a> to activate lifetime access.';};
+</script>
+</body></html>
